@@ -291,7 +291,7 @@ void container_t::AddTrack(const track_t & track)
             else
             if ((Event.Data.size() >= 3) && (Event.Data[0] == StatusCode::MetaData))
             {
-                if (!track.IsPortSet() && (Event.Data[1] == MetaDataType::InstrumentName || Event.Data[1] == MetaDataType::DeviceName))
+                if (!track.IsPortSet() && (Event.Data[1] == MetaDataType::DeviceName))
                 {
                     DeviceName.assign(Event.Data.begin() + 2, Event.Data.end());
                     std::transform(DeviceName.begin(), DeviceName.end(), DeviceName.begin(), ::tolower);
@@ -324,7 +324,7 @@ void container_t::AddTrack(const track_t & track)
                 else
                 {
                     _DeviceNames[ChannelNumber].push_back(DeviceName);
-                    PortNumber = (uint8_t) _DeviceNames[ChannelNumber].size();
+                    PortNumber = (uint8_t) i;
                 }
 
                 NormalizePortNumber(PortNumber);
@@ -388,7 +388,7 @@ void container_t::InferRolandPortLayout()
                 ((Data[5] + Data[7] + Data[9]) & 0x7F) == 0)
                 HasGSReset = true;
             if (Event.Data.size() < 2 || Event.Data[0] != StatusCode::MetaData) continue;
-            if (Event.Data[1] == MetaDataType::InstrumentName || Event.Data[1] == MetaDataType::DeviceName) return;
+            if (Event.Data[1] == MetaDataType::DeviceName) return;
             if (Event.Data[1] == MetaDataType::TrackName)
             {
                 if (HasName) return;
@@ -731,7 +731,7 @@ void container_t::SerializeAsStream(size_t subSongIndex, std::vector<message_t> 
                 else
                 if ((DataSize >= 3) && (Event.Data[0] == StatusCode::MetaData))
                 {
-                    if (!_Tracks[SelectedTrack].IsPortSet() && (Event.Data[1] == MetaDataType::InstrumentName || Event.Data[1] == MetaDataType::DeviceName))
+                    if (!_Tracks[SelectedTrack].IsPortSet() && (Event.Data[1] == MetaDataType::DeviceName))
                     {
                         DeviceNames[SelectedTrack].assign(Event.Data.begin() + 2, Event.Data.end());
 

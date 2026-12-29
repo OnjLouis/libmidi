@@ -44,6 +44,20 @@ std::vector<midi::message_t> Parse(const bytes_t & file, midi::container_t & con
     container.SerializeAsStream(0, stream, table, ports, begin, end, 0);
     return stream;
 }
+void TestInstrumentLabels()
+{
+    // FF 04 describes a sound, even on a setup-only track. It is not a device port.
+    auto file = MakeSMF({{0,0xff,4,1,'S',0,0xf0,8,0x43,0x10,0x4c,8,8,7,4,0xf7,1,0xff,0x2f,0},
+                         {0,0xff,4,1,'A',0,0x90,60,100,1,0xff,0x2f,0},
+                         {0,0xff,4,1,'B',0,0x98,36,100,1,0xff,0x2f,0}});
+    midi::container_t container; midi::sysex_table_t table; std::vector<uint8_t> ports;
+    const auto stream = Parse(file, container, table, ports);
+    Require(ports.size() == 1 && ports.front() == 0, "Instrument label created a phantom port");
+    const uint8_t* data; size_t size; uint8_t port;
+    Require(stream.size() == 3 && stream[0].IsSysEx() &&
+        table.GetItem(stream[0].Data & 0x7fffffff, data, size, port) && port == 0 &&
+        stream[1].Data >> 24 == port && stream[2].Data >> 24 == port, "Setup and notes separated");
+}
 void TestPorts(bool yamaha)
 {
     std::vector<bytes_t> tracks;
@@ -196,7 +210,7 @@ int main(int argc, char ** argv)
             }
             return 0;
         }
-        TestPorts(true); TestPorts(false); TestChangesAndSysEx(); TestUnrelatedMetadata();
+        TestInstrumentLabels(); TestPorts(true); TestPorts(false); TestChangesAndSysEx(); TestUnrelatedMetadata();
         for (int variant = 0; variant < 6; ++variant) TestRolandLayout(variant);
         for (int variant = 0; variant < 9; ++variant) TestRolandPrefixLayout(variant);
         std::cout << "MIDI port regression tests passed\n";
